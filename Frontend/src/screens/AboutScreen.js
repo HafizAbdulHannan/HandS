@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -48,8 +48,10 @@ export default function AboutScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.logoContainer}>
-          <Text style={styles.logoText}>H&S</Text>
-          <Text style={[styles.version, { color: theme.colors.textSecondary }]}>Version 1.0.13</Text>
+          <Image source={require('../../assets/icon.png')} style={styles.appIconImage} />
+          <Text style={styles.logoText}>HandS</Text>
+          <Text style={[styles.tagline, { color: theme.colors.text }]}>Heart and Soul</Text>
+          <Text style={[styles.version, { color: theme.colors.textSecondary }]}>Version 1.0.14</Text>
         </View>
 
         <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border, borderWidth: 1 }]}>
@@ -116,9 +118,11 @@ const styles = StyleSheet.create({
   backButton: { width: 44, height: 44, justifyContent: 'center', alignItems: 'flex-start' },
   headerTitle: { fontSize: 18, fontWeight: '700' },
   content: { padding: 24, paddingBottom: 40 },
-  logoContainer: { alignItems: 'center', marginBottom: 40 },
-  logoText: { fontSize: 48, fontWeight: '900', color: '#ff6b81', letterSpacing: 2 },
-  version: { fontSize: 14, marginTop: 5 },
+  logoContainer: { alignItems: 'center', marginBottom: 32 },
+  appIconImage: { width: 88, height: 88, borderRadius: 22, marginBottom: 12 },
+  logoText: { fontSize: 36, fontWeight: '900', color: '#ff6b81', letterSpacing: 1.5 },
+  tagline: { fontSize: 15, fontWeight: '700', marginTop: 2, letterSpacing: 0.5 },
+  version: { fontSize: 13, marginTop: 5 },
   card: { borderRadius: 20, padding: 24, marginBottom: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 10, elevation: 2 },
   sectionTitle: { fontSize: 18, fontWeight: '800', marginBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },

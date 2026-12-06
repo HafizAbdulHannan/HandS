@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "HandS",
+    "name": "HandS - Heart and Soul",
     "slug": "Frontend",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -56,9 +56,9 @@
         "android.permission.FOREGROUND_SERVICE_CAMERA",
         "android.permission.POST_NOTIFICATIONS"
       ],
-      "versionCode": 27,
+      "versionCode": 28,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FBF3F6",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

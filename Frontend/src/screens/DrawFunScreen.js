@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { 
-  View, StyleSheet, TouchableOpacity, Text, 
-  Dimensions, Image, ActivityIndicator, TextInput, Platform, Alert 
+import {
+  View, StyleSheet, TouchableOpacity, Text,
+  Dimensions, Image, ActivityIndicator, TextInput, Platform, KeyboardAvoidingView, ScrollView
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -29,14 +29,14 @@ export default function DrawFunScreen() {
   const [paths, setPaths] = useState([]);
   const [redoPaths, setRedoPaths] = useState([]);
   const [currentPath, setCurrentPath] = useState(null);
-  
+
   const [color, setColor] = useState(COLORS[0]);
   const [strokeWidth, setStrokeWidth] = useState(5);
-  
+
   const [bgImage, setBgImage] = useState(null);
   const [placedElements, setPlacedElements] = useState([]);
   const [redoElements, setRedoElements] = useState([]);
-  
+
   const [showTools, setShowTools] = useState(false);
   const [toolMode, setToolMode] = useState('draw');
   const [isPosting, setIsPosting] = useState(false);
@@ -89,7 +89,7 @@ export default function DrawFunScreen() {
   };
 
   const addSticker = (sticker) => {
-    setPlacedElements([...placedElements, { type: 'sticker', content: sticker, x: width/2 - 20, y: height/3 }]);
+    setPlacedElements([...placedElements, { type: 'sticker', content: sticker, x: width / 2 - 20, y: height / 3 }]);
     setRedoElements([]);
     setShowTools(false);
     setToolMode('move');
@@ -97,7 +97,7 @@ export default function DrawFunScreen() {
 
   const addText = () => {
     if (textInput.trim()) {
-      setPlacedElements([...placedElements, { type: 'text', content: textInput, x: width/2 - 40, y: height/3, color }]);
+      setPlacedElements([...placedElements, { type: 'text', content: textInput, x: width / 2 - 40, y: height / 3, color }]);
       setRedoElements([]);
       setTextInput('');
       setShowTools(false);
@@ -106,7 +106,7 @@ export default function DrawFunScreen() {
   };
 
   const addShape = (shape) => {
-    setPlacedElements([...placedElements, { type: 'shape', shape, color, x: width/2 - 50, y: height/3 }]);
+    setPlacedElements([...placedElements, { type: 'shape', shape, color, x: width / 2 - 50, y: height / 3 }]);
     setRedoElements([]);
     setShowTools(false);
     setToolMode('move');
@@ -152,7 +152,7 @@ export default function DrawFunScreen() {
     setIsPosting(true);
     try {
       let uri = await viewShotRef.current.capture();
-      
+
       if (Platform.OS === 'android' && !uri.startsWith('file://') && !uri.startsWith('content://')) {
         uri = `file://${uri}`;
       }
@@ -177,8 +177,11 @@ export default function DrawFunScreen() {
       navigation.goBack();
     } catch (error) {
       console.log('Error posting drawing:', error);
-      Alert.alert('API Error', JSON.stringify(error?.response?.data || error.message || error));
-      Toast.show({ type: 'error', text1: 'Failed to post', text2: 'Please try again later' });
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to post',
+        text2: error?.response?.data?.message || 'Please try again later',
+      });
     } finally {
       setIsPosting(false);
     }
@@ -187,198 +190,202 @@ export default function DrawFunScreen() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]} edges={['top', 'bottom']}>
-        {/* Header */}
-        <View style={[styles.header, { zIndex: 10 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 15 }}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
-              <Ionicons name="close" size={28} color="#fff" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={undo} style={styles.iconBtn}>
-              <Ionicons name="arrow-undo" size={28} color="#fff" />
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity onPress={handlePost} style={styles.postBtn} disabled={isPosting}>
-            {isPosting ? <ActivityIndicator color="#fff" /> : <Text style={styles.postText}>Post</Text>}
-          </TouchableOpacity>
-        </View>
-
-        {/* Canvas */}
-        <View style={styles.canvasContainer}>
-          <ViewShot ref={viewShotRef} style={styles.viewShot} options={{ format: 'jpg', quality: 0.85, result: 'tmpfile' }}>
-            <View collapsable={false} style={styles.canvasBackground}>
-              {bgImage && <Image source={{ uri: bgImage }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
-              
-              <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-                {paths.map((p, i) => (
-                  <Path key={i} d={p.path} stroke={p.color} strokeWidth={p.strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                ))}
-                {currentPath && (
-                  <Path d={currentPath.path} stroke={currentPath.color} strokeWidth={currentPath.strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                )}
-              </Svg>
-
-              {placedElements.map((el, i) => {
-                if (el.type === 'sticker') {
-                  return (
-                    <DraggableItem key={i} initialX={el.x} initialY={el.y}>
-                      <Text style={{ fontSize: 50 }}>{el.content}</Text>
-                    </DraggableItem>
-                  );
-                }
-                if (el.type === 'text') {
-                  return (
-                    <DraggableItem key={i} initialX={el.x} initialY={el.y}>
-                      <Text style={{ fontSize: 24, fontWeight: 'bold', color: el.color }}>{el.content}</Text>
-                    </DraggableItem>
-                  );
-                }
-                if (el.type === 'shape') {
-                  return (
-                    <DraggableItem key={i} initialX={el.x} initialY={el.y}>
-                      <Svg height="100" width="100">
-                        {el.shape === 'rect' && <Rect width="100" height="100" fill={el.color} />}
-                        {el.shape === 'circle' && <Circle cx="50" cy="50" r="50" fill={el.color} />}
-                        {el.shape === 'triangle' && <Polygon points="50,0 100,100 0,100" fill={el.color} />}
-                        {el.shape === 'star' && <Polygon points="50,0 60,35 100,35 70,60 80,100 50,75 20,100 30,60 0,35 40,35" fill={el.color} />}
-                        {el.shape === 'heart' && <Path d="M50,90 L42,82 C14,56 0,42 0,25 C0,11 11,0 25,0 C33,0 40,4 45,10 C50,4 57,0 65,0 C79,0 90,11 90,25 C90,42 76,56 48,82 L50,90 Z" fill={el.color} transform="translate(5, 5)" />}
-                      </Svg>
-                    </DraggableItem>
-                  );
-                }
-                return null;
-              })}
-
-              <View 
-                pointerEvents={(toolMode === 'draw' || toolMode === 'eraser') ? 'auto' : 'none'}
-                style={[StyleSheet.absoluteFill, { zIndex: 9999, backgroundColor: 'transparent' }]} 
-                onStartShouldSetResponder={() => true}
-                onResponderGrant={handleTouchStart}
-                onResponderMove={handleTouchMove}
-                onResponderRelease={handleTouchEnd}
-                collapsable={false}
-              />
-            </View>
-          </ViewShot>
-        </View>
-
-        {/* Toolbar */}
-        <View style={[styles.toolbar, { backgroundColor: theme.colors.card, borderTopColor: theme.colors.border }]}>
-          <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('color'); setShowTools(true); }}>
-            <View style={[styles.colorPreview, { backgroundColor: color, borderColor: theme.colors.text }]} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('stroke'); setShowTools(true); }}>
-            <Ionicons name="pencil" size={24} color={toolMode === 'draw' ? theme.colors.primary : theme.colors.text} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('sticker'); setShowTools(true); }}>
-            <Ionicons name="happy-outline" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('text'); setShowTools(true); }}>
-            <Ionicons name="text-outline" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('shape'); setShowTools(true); }}>
-            <Ionicons name="shapes-outline" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolBtn} onPress={() => {
-            setStrokeWidth(20);
-            setToolMode('eraser');
-            Toast.show({ type: 'info', text1: 'Eraser active', text2: 'Draw on canvas to erase' });
-          }}>
-            <Ionicons name="scan-outline" size={24} color={toolMode === 'eraser' ? theme.colors.primary : theme.colors.text} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolBtn} onPress={clearCanvas}>
-            <Ionicons name="trash-outline" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolBtn} onPress={pickImage}>
-            <Ionicons name="image-outline" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.toolBtn} onPress={undo}>
-            <Ionicons name="arrow-undo-outline" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolBtn} onPress={redo}>
-            <Ionicons name="arrow-redo-outline" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Tools Panel */}
-        {showTools && (
-          <Animated.View entering={SlideInDown} style={[styles.toolsPanel, { backgroundColor: theme.colors.card, borderColor: theme.colors.border, borderWidth: 1, shadowColor: theme.colors.text }]}>
-            <View style={styles.toolsPanelHeader}>
-              <Text style={{ color: theme.colors.text, fontWeight: 'bold' }}>
-                {toolMode === 'color' && 'Select Color'}
-                {toolMode === 'stroke' && 'Pen Thickness'}
-                {toolMode === 'sticker' && 'Add Sticker'}
-                {toolMode === 'shape' && 'Add Shape'}
-                {toolMode === 'text' && 'Add Text'}
-              </Text>
-              <TouchableOpacity onPress={() => { setShowTools(false); setToolMode('draw'); }}>
-                <Ionicons name="close-circle" size={24} color={theme.colors.textSecondary} />
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          {/* Header */}
+          <View style={[styles.header, { zIndex: 10 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 15 }}>
+              <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
+                <Ionicons name="close" size={28} color="#fff" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={undo} style={styles.iconBtn}>
+                <Ionicons name="arrow-undo" size={28} color="#fff" />
               </TouchableOpacity>
             </View>
-            
-            <View style={styles.toolsContent}>
-              {toolMode === 'color' && COLORS.map(c => (
-                <TouchableOpacity key={c} onPress={() => { setColor(c); setShowTools(false); setToolMode('draw'); }} style={[styles.colorCircle, { backgroundColor: c, borderWidth: color === c ? 3 : 1, borderColor: theme.colors.text }]} />
-              ))}
+            <TouchableOpacity onPress={handlePost} style={styles.postBtn} disabled={isPosting}>
+              {isPosting ? <ActivityIndicator color="#fff" /> : <Text style={styles.postText}>Post</Text>}
+            </TouchableOpacity>
+          </View>
 
-              {toolMode === 'stroke' && STROKES.map(s => (
-                <TouchableOpacity key={s} onPress={() => { setStrokeWidth(s); setShowTools(false); setToolMode('draw'); }} style={styles.strokeBtn}>
-                  <View style={{ width: 40, height: s, backgroundColor: theme.colors.text, borderRadius: s/2 }} />
+          {/* Canvas */}
+          <View style={styles.canvasContainer}>
+            <ViewShot ref={viewShotRef} style={styles.viewShot} options={{ format: 'jpg', quality: 0.85, result: 'tmpfile' }}>
+              <View collapsable={false} style={styles.canvasBackground}>
+                {bgImage && <Image source={{ uri: bgImage }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+
+                <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+                  {paths.map((p, i) => (
+                    <Path key={i} d={p.path} stroke={p.color} strokeWidth={p.strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  ))}
+                  {currentPath && (
+                    <Path d={currentPath.path} stroke={currentPath.color} strokeWidth={currentPath.strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  )}
+                </Svg>
+
+                {placedElements.map((el, i) => {
+                  if (el.type === 'sticker') {
+                    return (
+                      <DraggableItem key={i} initialX={el.x} initialY={el.y}>
+                        <Text style={{ fontSize: 50 }}>{el.content}</Text>
+                      </DraggableItem>
+                    );
+                  }
+                  if (el.type === 'text') {
+                    return (
+                      <DraggableItem key={i} initialX={el.x} initialY={el.y}>
+                        <Text style={{ fontSize: 24, fontWeight: 'bold', color: el.color }}>{el.content}</Text>
+                      </DraggableItem>
+                    );
+                  }
+                  if (el.type === 'shape') {
+                    return (
+                      <DraggableItem key={i} initialX={el.x} initialY={el.y}>
+                        <Svg height="100" width="100">
+                          {el.shape === 'rect' && <Rect width="100" height="100" fill={el.color} />}
+                          {el.shape === 'circle' && <Circle cx="50" cy="50" r="50" fill={el.color} />}
+                          {el.shape === 'triangle' && <Polygon points="50,0 100,100 0,100" fill={el.color} />}
+                          {el.shape === 'star' && <Polygon points="50,0 60,35 100,35 70,60 80,100 50,75 20,100 30,60 0,35 40,35" fill={el.color} />}
+                          {el.shape === 'heart' && <Path d="M50,90 L42,82 C14,56 0,42 0,25 C0,11 11,0 25,0 C33,0 40,4 45,10 C50,4 57,0 65,0 C79,0 90,11 90,25 C90,42 76,56 48,82 L50,90 Z" fill={el.color} transform="translate(5, 5)" />}
+                        </Svg>
+                      </DraggableItem>
+                    );
+                  }
+                  return null;
+                })}
+
+                <View
+                  pointerEvents={(toolMode === 'draw' || toolMode === 'eraser') ? 'auto' : 'none'}
+                  style={[StyleSheet.absoluteFill, { zIndex: 9999, backgroundColor: 'transparent' }]}
+                  onStartShouldSetResponder={() => true}
+                  onResponderGrant={handleTouchStart}
+                  onResponderMove={handleTouchMove}
+                  onResponderRelease={handleTouchEnd}
+                  collapsable={false}
+                />
+              </View>
+            </ViewShot>
+          </View>
+
+          {/* Toolbar */}
+          <View style={[styles.toolbar, { backgroundColor: theme.colors.card, borderTopColor: theme.colors.border }]}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.toolbarScroll}>
+              <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('color'); setShowTools(true); }}>
+                <View style={[styles.colorPreview, { backgroundColor: color, borderColor: theme.colors.text }]} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('stroke'); setShowTools(true); }}>
+                <Ionicons name="pencil" size={24} color={toolMode === 'draw' ? theme.colors.primary : theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('sticker'); setShowTools(true); }}>
+                <Ionicons name="happy-outline" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('text'); setShowTools(true); }}>
+                <Ionicons name="text-outline" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={() => { setToolMode('shape'); setShowTools(true); }}>
+                <Ionicons name="shapes-outline" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={() => {
+                setStrokeWidth(20);
+                setToolMode('eraser');
+                Toast.show({ type: 'info', text1: 'Eraser active', text2: 'Draw on canvas to erase' });
+              }}>
+                <Ionicons name="scan-outline" size={24} color={toolMode === 'eraser' ? theme.colors.primary : theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={clearCanvas}>
+                <Ionicons name="trash-outline" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={pickImage}>
+                <Ionicons name="image-outline" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={undo}>
+                <Ionicons name="arrow-undo-outline" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.toolBtn} onPress={redo}>
+                <Ionicons name="arrow-redo-outline" size={24} color={theme.colors.text} />
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+
+          {/* Tools Panel */}
+          {showTools && (
+            <Animated.View entering={SlideInDown} style={[styles.toolsPanel, { backgroundColor: theme.colors.card, borderColor: theme.colors.border, borderWidth: 1, shadowColor: theme.colors.text }]}>
+              <View style={styles.toolsPanelHeader}>
+                <Text style={{ color: theme.colors.text, fontWeight: 'bold' }}>
+                  {toolMode === 'color' && 'Select Color'}
+                  {toolMode === 'stroke' && 'Pen Thickness'}
+                  {toolMode === 'sticker' && 'Add Sticker'}
+                  {toolMode === 'shape' && 'Add Shape'}
+                  {toolMode === 'text' && 'Add Text'}
+                </Text>
+                <TouchableOpacity onPress={() => { setShowTools(false); setToolMode('draw'); }}>
+                  <Ionicons name="close-circle" size={24} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
-              ))}
+              </View>
 
-              {toolMode === 'sticker' && STICKERS.map(s => (
-                <TouchableOpacity key={s} onPress={() => addSticker(s)} style={styles.stickerBtn}>
-                  <Text style={{ fontSize: 32 }}>{s}</Text>
-                </TouchableOpacity>
-              ))}
+              <View style={styles.toolsContent}>
+                {toolMode === 'color' && COLORS.map(c => (
+                  <TouchableOpacity key={c} onPress={() => { setColor(c); setShowTools(false); setToolMode('draw'); }} style={[styles.colorCircle, { backgroundColor: c, borderWidth: color === c ? 3 : 1, borderColor: theme.colors.text }]} />
+                ))}
 
-              {toolMode === 'text' && (
-                <View style={{ width: '100%', paddingHorizontal: 20 }}>
-                  <TextInput
-                    style={[styles.textInputStyle, { borderColor: theme.colors.border, color: theme.colors.text, backgroundColor: theme.colors.inputBackground }]}
-                    placeholder="Enter text..."
-                    placeholderTextColor={theme.colors.textSecondary}
-                    value={textInput}
-                    onChangeText={setTextInput}
-                    autoFocus
-                  />
-                  <TouchableOpacity onPress={addText} style={[styles.addTextBtn, { backgroundColor: theme.colors.primary }]}>
-                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>Add Text</Text>
+                {toolMode === 'stroke' && STROKES.map(s => (
+                  <TouchableOpacity key={s} onPress={() => { setStrokeWidth(s); setShowTools(false); setToolMode('draw'); }} style={styles.strokeBtn}>
+                    <View style={{ width: 40, height: s, backgroundColor: theme.colors.text, borderRadius: s / 2 }} />
                   </TouchableOpacity>
-                </View>
-              )}
+                ))}
 
-              {toolMode === 'shape' && (
-                <>
-                  <TouchableOpacity onPress={() => addShape('rect')} style={styles.shapeBtn}>
-                    <View style={{ width: 40, height: 40, backgroundColor: color }} />
+                {toolMode === 'sticker' && STICKERS.map(s => (
+                  <TouchableOpacity key={s} onPress={() => addSticker(s)} style={styles.stickerBtn}>
+                    <Text style={{ fontSize: 32 }}>{s}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => addShape('circle')} style={styles.shapeBtn}>
-                    <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color }} />
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => addShape('triangle')} style={styles.shapeBtn}>
-                    <Svg height="40" width="40"><Polygon points="20,0 40,40 0,40" fill={color} /></Svg>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => addShape('star')} style={styles.shapeBtn}>
-                    <Svg height="40" width="40"><Polygon points="20,0 24,14 40,14 28,24 32,40 20,30 8,40 12,24 0,14 16,14" fill={color} /></Svg>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => addShape('heart')} style={styles.shapeBtn}>
-                    <Svg height="40" width="40"><Path d="M20,36 L17,33 C6,22 0,17 0,10 C0,4 4,0 10,0 C13,0 16,2 18,4 C20,2 23,0 26,0 C32,0 36,4 36,10 C36,17 30,22 19,33 L20,36 Z" fill={color} transform="translate(2, 2)" /></Svg>
-                  </TouchableOpacity>
-                </>
-              )}
-            </View>
-          </Animated.View>
-        )}
+                ))}
+
+                {toolMode === 'text' && (
+                  <View style={{ width: '100%', paddingHorizontal: 20 }}>
+                    <TextInput
+                      style={[styles.textInputStyle, { borderColor: theme.colors.border, color: theme.colors.text, backgroundColor: theme.colors.inputBackground }]}
+                      placeholder="Enter text..."
+                      placeholderTextColor={theme.colors.textSecondary}
+                      value={textInput}
+                      onChangeText={setTextInput}
+                      autoFocus
+                    />
+                    <TouchableOpacity onPress={addText} style={[styles.addTextBtn, { backgroundColor: theme.colors.primary }]}>
+                      <Text style={{ color: '#fff', fontWeight: 'bold' }}>Add Text</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {toolMode === 'shape' && (
+                  <>
+                    <TouchableOpacity onPress={() => addShape('rect')} style={styles.shapeBtn}>
+                      <View style={{ width: 40, height: 40, backgroundColor: color }} />
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => addShape('circle')} style={styles.shapeBtn}>
+                      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color }} />
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => addShape('triangle')} style={styles.shapeBtn}>
+                      <Svg height="40" width="40"><Polygon points="20,0 40,40 0,40" fill={color} /></Svg>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => addShape('star')} style={styles.shapeBtn}>
+                      <Svg height="40" width="40"><Polygon points="20,0 24,14 40,14 28,24 32,40 20,30 8,40 12,24 0,14 16,14" fill={color} /></Svg>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => addShape('heart')} style={styles.shapeBtn}>
+                      <Svg height="40" width="40"><Path d="M20,36 L17,33 C6,22 0,17 0,10 C0,4 4,0 10,0 C13,0 16,2 18,4 C20,2 23,0 26,0 C32,0 36,4 36,10 C36,17 30,22 19,33 L20,36 Z" fill={color} transform="translate(2, 2)" /></Svg>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
+            </Animated.View>
+          )}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </GestureHandlerRootView>
   );
@@ -429,13 +436,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   toolbar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 15,
+    paddingVertical: 10,
     borderTopWidth: 1,
+  },
+  toolbarScroll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    gap: 6,
   },
   toolBtn: {
     padding: 10,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   colorPreview: {
     width: 24,
